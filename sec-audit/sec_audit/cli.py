@@ -36,6 +36,9 @@ from .detectors.extra_detectors import (
     RaceConditionDetector,
     BusinessLogicDetector,
     DOSDetector,
+    WeakPasswordDetector,
+    AdminPanelDetector,
+    UsedPasswordDetector,
 )
 
 app = typer.Typer(help="Comprehensive security audit CLI")
@@ -71,6 +74,9 @@ DETECTOR_REGISTRY = {
     "race_condition": RaceConditionDetector,
     "business_logic": BusinessLogicDetector,
     "dos": DOSDetector,
+    "weak_password": WeakPasswordDetector,
+    "admin_panel_reachable": AdminPanelDetector,
+    "used_password": UsedPasswordDetector,
 }
 
 

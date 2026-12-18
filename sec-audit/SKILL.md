@@ -1,6 +1,6 @@
 ---
 name: sec-audit
-description: Comprehensive security audit CLI that scans web applications for SQL injection, XSS, browser log anomalies, security headers, exposed files, command injection, path traversal, NoSQL injection, XXE, SSRF, CSRF, open redirect, clickjacking, CORS misconfiguration, stored/DOM-based XSS, server-side template injection, IDOR/broken access control, JWT vulnerabilities, GraphQL vulnerabilities, HTTP request smuggling, file upload vulnerabilities, cache poisoning, sensitive data exposure, LDAP injection, authentication weaknesses, SSL/TLS misconfigurations, subdomain takeover, race conditions, business logic flaws, and DoS vectors. Produces prioritized remediation reports in JSON or text format. Use when you need to run a comprehensive security audit against a target URL.
+description: Comprehensive security audit CLI that scans web applications for SQL injection, XSS, browser log anomalies, security headers, exposed files, command injection, path traversal, NoSQL injection, XXE, SSRF, CSRF, open redirect, clickjacking, CORS misconfiguration, stored/DOM-based XSS, server-side template injection, IDOR/broken access control, JWT vulnerabilities, GraphQL vulnerabilities, HTTP request smuggling, file upload vulnerabilities, cache poisoning, sensitive data exposure, LDAP injection, authentication weaknesses, weak/used admin passwords, reachable admin panels, SSL/TLS misconfigurations, subdomain takeover, race conditions, business logic flaws, and DoS vectors. Produces prioritized remediation reports in JSON or text format. Use when you need to run a comprehensive security audit against a target URL.
 ---
 
 # sec-audit — Comprehensive Security Audit CLI
@@ -11,7 +11,7 @@ description: Comprehensive security audit CLI that scans web applications for SQ
 sec-audit audit --target <url> [--include <cats>] [--exclude <cats>] [--format json|text] [--output <file>] [--loop <n>]
 ```
 
-## Detector categories (30 total)
+## Detector categories (33 total)
 
 | Category | What it checks |
 |----------|---------------|
@@ -45,11 +45,14 @@ sec-audit audit --target <url> [--include <cats>] [--exclude <cats>] [--format j
 | `race_condition` | TOCTOU via concurrent request inconsistency |
 | `business_logic` | Price manipulation (zero/negative), ID enumeration |
 | `dos` | XML bomb/entity expansion, unrestricted file upload endpoints |
+| `weak_password` | Weak/used admin passwords against login endpoints |
+| `admin_panel_reachable` | Admin panels accessible without authentication |
+| `used_password` | Commonly used/leaked admin passwords |
 
 ## Severity levels
 
-- `critical` — Command injection, XXE, SSRF, SSTI, JWT none algorithm, exposed API keys/secrets, weak/default credentials
-- `high` — SQLi, XSS (reflected/stored/DOM), IDOR, LDAP injection, HTTP request smuggling, file upload, sensitive data (SSN/credit card), expired SSL cert, weak SSL protocol, subdomain takeover, price manipulation
+- `critical` — Command injection, XXE, SSRF, SSTI, JWT none algorithm, exposed API keys/secrets, weak/default credentials, weak/used admin passwords
+- `high` — SQLi, XSS (reflected/stored/DOM), IDOR, LDAP injection, HTTP request smuggling, file upload, sensitive data (SSN/credit card), expired SSL cert, weak SSL protocol, subdomain takeover, price manipulation, admin panel reachable without auth, used/common passwords
 - `medium` — Missing security headers, CSRF, clickjacking, CORS, GraphQL introspection, cache poisoning missing header, exposed PII patterns, weak SSL cipher, race condition, ID enumeration
 - `low` — Informational issues, cache key vulnerabilities, GraphQL batching, public caching, login page detection, unrestricted file upload
 

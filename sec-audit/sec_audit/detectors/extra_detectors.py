@@ -400,3 +400,173 @@ class DOSDetector(Detector):
         except Exception:
             pass
         return findings
+
+
+class WeakPasswordDetector(Detector):
+    """Detects weak/used passwords for admin accounts via common password lists."""
+
+    ADMIN_PATHS = [
+        "/admin", "/admin/", "/administrator", "/administrator/",
+        "/wp-admin", "/wp-login.php", "/admin/login", "/admin/signin",
+        "/auth/admin", "/api/admin/login", "/manage", "/control-panel",
+    ]
+
+    COMMON_ADMIN_PASSWORDS = [
+        "admin", "admin123", "password", "123456", "root", "toor",
+        "administrator", "admin@123", "letmein", "welcome", "admin1",
+        "superadmin", "manager", "test", "guest", "qwerty",
+    ]
+
+    def __init__(self, timeout: int = 10) -> None:
+        self.timeout = timeout
+
+    def scan(self, target: str) -> List[Finding]:
+        findings: List[Finding] = []
+        parsed = urlparse(target)
+        base = f"{parsed.scheme}://{parsed.netloc}"
+        session = requests.Session()
+
+        # Find admin login endpoints
+        login_endpoints: List[str] = []
+        for path in self.ADMIN_PATHS:
+            url = base.rstrip("/") + path
+            try:
+                resp = session.get(url, timeout=self.timeout)
+                if resp.status_code == 200:
+                    body = resp.text.lower()
+                    if any(kw in body for kw in ["password", "login", "sign in", "username", "email"]):
+                        login_endpoints.append(url)
+                        break  # Found one, no need to check more
+            except Exception:
+                continue
+
+        # Try common passwords on found endpoints
+        for endpoint in login_endpoints[:2]:  # Limit to avoid noise
+            for password in self.COMMON_ADMIN_PASSWORDS[:8]:  # Limit password attempts
+                try:
+                    resp = session.post(endpoint, data={"username": "admin", "password": password}, timeout=5)
+                    body = resp.text.lower()
+                    # If response indicates successful login (redirect to dashboard, welcome, etc.)
+                    if resp.status_code in (200, 302) and any(
+                        kw in body for kw in ["dashboard", "welcome", "logout", "profile", "admin panel", "admin dashboard"]
+                    ):
+                        findings.append(Finding(
+                            id="WP-001",
+                            title=f"Weak/used admin password: {password}",
+                            severity=Severity.CRITICAL,
+                            category="weak_password",
+                            evidence={"endpoint": endpoint, "username": "admin", "password": password, "status_code": resp.status_code},
+                            remediation="Enforce strong password policy; block commonly used passwords; implement account lockout",
+                            target_url=target,
+                            confidence=0.7,
+                        ))
+                        break  # Found a working password, stop trying
+                except Exception:
+                    continue
+
+        return findings
+
+
+class AdminPanelDetector(Detector):
+    """Detects admin panels reachable without authentication."""
+
+    ADMIN_PATHS = [
+        "/admin", "/admin/", "/administrator", "/administrator/",
+        "/wp-admin", "/wp-login.php", "/admin/login", "/admin/signin",
+        "/auth/admin", "/api/admin", "/manage", "/control-panel",
+        "/cpanel", "/plesk", "/webmin", "/admincp", "/modx/manager",
+    ]
+
+    def __init__(self, timeout: int = 10) -> None:
+        self.timeout = timeout
+
+    def scan(self, target: str) -> List[Finding]:
+        findings: List[Finding] = []
+        parsed = urlparse(target)
+        base = f"{parsed.scheme}://{parsed.netloc}"
+        session = requests.Session()
+
+        for path in self.ADMIN_PATHS:
+            url = base.rstrip("/") + path
+            try:
+                resp = session.get(url, timeout=self.timeout, allow_redirects=False)
+                if resp.status_code == 200:
+                    body = resp.text.lower()
+                    if any(kw in body for kw in ["dashboard", "admin panel", "administrator", "control panel", "login", "username", "password"]):
+                        findings.append(Finding(
+                            id="AP-001",
+                            title=f"Admin panel reachable without auth: {path}",
+                            severity=Severity.HIGH,
+                            category="admin_panel_reachable",
+                            evidence={"url": url, "status_code": resp.status_code},
+                            remediation="Restrict admin panel access with authentication; bind to internal network; add IP allowlisting",
+                            target_url=target,
+                            confidence=0.85,
+                        ))
+                        break
+                elif resp.status_code in (301, 302, 307, 308):
+                    location = resp.headers.get("location", "").lower()
+                    if any(kw in location for kw in ["login", "auth", "signin"]):
+                        # Redirects to login - properly protected
+                        pass
+            except Exception:
+                continue
+
+        return findings
+
+
+class UsedPasswordDetector(Detector):
+    """Detects commonly used/leaked passwords for admin accounts."""
+
+    USED_PASSWORDS = [
+        "password", "123456", "123456789", "12345678", "12345",
+        "111111", "123123", "1234567", "qwerty", "abc123",
+        "admin", "welcome", "monkey", "dragon", "master",
+        "login", "princess", "football", "shadow", "sunshine",
+    ]
+
+    def __init__(self, timeout: int = 10) -> None:
+        self.timeout = timeout
+
+    def scan(self, target: str) -> List[Finding]:
+        findings: List[Finding] = []
+        parsed = urlparse(target)
+        base = f"{parsed.scheme}://{parsed.netloc}"
+        session = requests.Session()
+
+        # Check common login endpoints for used/leaked passwords
+        login_paths = ["/admin", "/admin/login", "/wp-admin", "/wp-login.php", "/administrator", "/auth/login"]
+        for path in login_paths:
+            url = base.rstrip("/") + path
+            try:
+                resp = session.get(url, timeout=self.timeout)
+                if resp.status_code == 200:
+                    body = resp.text.lower()
+                    if any(kw in body for kw in ["password", "login", "sign in", "username"]):
+                        # Try commonly used passwords
+                        for password in self.USED_PASSWORDS[:5]:
+                            try:
+                                resp2 = session.post(url, data={"username": "admin", "password": password}, timeout=5)
+                                body2 = resp2.text.lower()
+                                if resp2.status_code in (200, 302) and any(
+                                    kw in body2 for kw in ["dashboard", "welcome", "logout", "profile", "admin panel"]
+                                ):
+                                    findings.append(Finding(
+                                        id="UP-001",
+                                        title=f"Used/common admin password detected: {password}",
+                                        severity=Severity.CRITICAL,
+                                        category="used_password",
+                                        evidence={"endpoint": url, "password": password, "status_code": resp2.status_code},
+                                        remediation="Force password change; block leaked/common passwords; implement MFA",
+                                        target_url=target,
+                                        confidence=0.75,
+                                    ))
+                                    break
+                            except Exception:
+                                continue
+                        break
+            except Exception:
+                continue
+
+        return findings
+
