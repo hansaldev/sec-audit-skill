@@ -18,6 +18,24 @@ from .detectors.expanded import (
     OpenRedirectDetector,
     ClickjackingDetector,
     CORSDetector,
+    StoredXSSAndDOMXSSDetector,
+    SSTIDetector,
+    IDORDetector,
+    JWTDetector,
+    GraphQLDetector,
+    HTTPRequestSmugglingDetector,
+    FileUploadDetector,
+    CachePoisoningDetector,
+    SensitiveDataExposureDetector,
+    LDAPInjectionDetector,
+)
+from .detectors.extra_detectors import (
+    AuthenticationDetector,
+    SSLLDetector,
+    SubdomainTakeoverDetector,
+    RaceConditionDetector,
+    BusinessLogicDetector,
+    DOSDetector,
 )
 
 app = typer.Typer(help="Comprehensive security audit CLI")
@@ -37,6 +55,22 @@ DETECTOR_REGISTRY = {
     "open_redirect": OpenRedirectDetector,
     "clickjacking": ClickjackingDetector,
     "cors": CORSDetector,
+    "stored_xss_dom_xss": StoredXSSAndDOMXSSDetector,
+    "ssti": SSTIDetector,
+    "idor": IDORDetector,
+    "jwt": JWTDetector,
+    "graphql": GraphQLDetector,
+    "http_request_smuggling": HTTPRequestSmugglingDetector,
+    "file_upload": FileUploadDetector,
+    "cache_poisoning": CachePoisoningDetector,
+    "sensitive_data_exposure": SensitiveDataExposureDetector,
+    "ldap_injection": LDAPInjectionDetector,
+    "authentication": AuthenticationDetector,
+    "ssl_tls": SSLLDetector,
+    "subdomain_takeover": SubdomainTakeoverDetector,
+    "race_condition": RaceConditionDetector,
+    "business_logic": BusinessLogicDetector,
+    "dos": DOSDetector,
 }
 
 
