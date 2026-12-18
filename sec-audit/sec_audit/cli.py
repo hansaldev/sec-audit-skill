@@ -92,7 +92,7 @@ def audit(
     target: str = typer.Argument(..., help="Target URL to audit"),
     include: str = typer.Option("", help="Comma-separated detector categories to include"),
     exclude: str = typer.Option("", help="Comma-separated detector categories to exclude"),
-    format: str = typer.Option("text", help="Output format: json or text"),
+    format: str = typer.Option("text", help="Output format: json, text, or md"),
     output: str = typer.Option("", help="Write report to file instead of stdout"),
     loop: int = typer.Option(1, help="Number of audit iterations (1 or more)"),
 ) -> None:
